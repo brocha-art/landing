@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { abrirNavegador } from "./navegador.mjs";
 const URL = process.env.QA_URL ?? "http://localhost:3000";
-const b = await chromium.launch({ channel: "chrome" });
+const b = await abrirNavegador();
 for (const [name, vp, mobile] of [
   ["desktop", { width: 1280, height: 900 }, false],
   ["movil", { width: 390, height: 844 }, true],

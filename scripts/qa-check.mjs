@@ -1,7 +1,7 @@
-import { chromium } from "playwright-core";
+import { abrirNavegador } from "./navegador.mjs";
 
 const URL = process.env.QA_URL ?? "http://localhost:3000";
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await abrirNavegador();
 const out = {};
 
 // ---------- Desktop ----------

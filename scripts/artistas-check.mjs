@@ -1,5 +1,5 @@
-import { chromium } from "playwright-core";
-const b = await chromium.launch({ channel: "chrome" });
+import { abrirNavegador } from "./navegador.mjs";
+const b = await abrirNavegador();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
 await p.goto("http://localhost:3000", { waitUntil: "networkidle" });
 await p.locator("#artistas").scrollIntoViewIfNeeded();

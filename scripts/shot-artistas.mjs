@@ -1,5 +1,5 @@
-import { chromium } from "playwright-core";
-const b = await chromium.launch({ channel: "chrome" });
+import { abrirNavegador } from "./navegador.mjs";
+const b = await abrirNavegador();
 const p = await b.newPage({ viewport: { width: 1280, height: 1000 } });
 await p.goto("https://brocha-landing.vercel.app", { waitUntil: "networkidle" });
 const s = p.locator("#artistas");

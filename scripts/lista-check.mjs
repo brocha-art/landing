@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { abrirNavegador } from "./navegador.mjs";
 const PW = process.env.PW;
-const b = await chromium.launch({ channel: "chrome" });
+const b = await abrirNavegador();
 const p = await b.newPage({ viewport: { width: 1280, height: 1000 } });
 
 const peticiones = [];

@@ -234,7 +234,6 @@ export default function AdminPage() {
   }
 
   const listo = titulo.trim() && cuerpo.trim() && segmentId;
-  const nombreSegmento = segmentos.find((s) => s.id === segmentId)?.nombre;
 
   return (
     <Marco ancho>
@@ -268,9 +267,10 @@ export default function AdminPage() {
           cargando={listaCargando}
           truncada={listaTruncada}
           error={listaError}
+          segmentos={segmentos}
+          onSegmento={setSegmentId}
           onImportado={() => setRecarga((n) => n + 1)}
           segmentId={segmentId}
-          nombreSegmento={nombreSegmento}
         />
       ) : (
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
@@ -421,8 +421,9 @@ function Suscriptores({
   cargando,
   truncada,
   error,
+  segmentos,
   segmentId,
-  nombreSegmento,
+  onSegmento,
   onImportado,
 }: {
   suscriptores: Suscriptor[] | null;
@@ -430,8 +431,9 @@ function Suscriptores({
   truncada: boolean;
   error: string | null;
   onImportado: () => void;
+  segmentos: Segmento[];
   segmentId: string;
-  nombreSegmento?: string;
+  onSegmento: (id: string) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
 
@@ -448,9 +450,22 @@ function Suscriptores({
     <div className="mt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] font-semibold text-white/70">
-            {segmentId ? `Segmento «${nombreSegmento ?? segmentId}»` : "Todos los contactos"}
-          </p>
+          {/* El selector vive aquí y no solo en "Escribir": esta pestaña es la
+              que trata de quién está en la lista, y mandar a la otra pestaña
+              para elegir a quién mirar —o a quién importar— no tenía sentido. */}
+          <select
+            value={segmentId}
+            onChange={(e) => onSegmento(e.target.value)}
+            aria-label="Lista que se muestra"
+            className="-ml-1 rounded-[8px] bg-transparent px-1 py-0.5 text-[13px] font-semibold text-white/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brocha-yellow"
+          >
+            <option value="" className="text-black">Todos los contactos</option>
+            {segmentos.map((sg) => (
+              <option key={sg.id} value={sg.id} className="text-black">
+                Segmento «{sg.nombre}»
+              </option>
+            ))}
+          </select>
           <p className="mt-1 text-[13px] text-white/50">
             {cargando && suscriptores === null
               ? "Cargando…"
@@ -473,7 +488,7 @@ function Suscriptores({
         </div>
       </div>
 
-      <Importador segmentId={segmentId} nombreSegmento={nombreSegmento} onListo={onImportado} />
+      <Importador segmentos={segmentos} preferido={segmentId} onListo={onImportado} />
 
       {error && <Aviso estado={{ tipo: "error", texto: error }} />}
 
@@ -543,18 +558,25 @@ function fecha(iso: string): string {
  * importación hay que preguntar por el resultado hasta que termine.
  */
 function Importador({
-  segmentId,
-  nombreSegmento,
+  segmentos,
+  preferido,
   onListo,
 }: {
-  segmentId: string;
-  nombreSegmento?: string;
+  segmentos: Segmento[];
+  /** El segmento que se está viendo arriba; solo sirve como valor inicial. */
+  preferido: string;
   onListo: () => void;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [resultado, setResultado] = useState<Estado>(null);
+
+  // Destino propio: mirar "Todos los contactos" es válido, pero importar
+  // exige un segmento concreto. Arranca en el que se está viendo, y si se
+  // están viendo todos, en el primero.
+  const [destino, setDestino] = useState("");
+  const elegido = destino || preferido || (segmentos.length === 1 ? segmentos[0].id : "");
 
   const cuantos = useMemo(() => (texto.match(/@/g) ?? []).length, [texto]);
 
@@ -565,7 +587,7 @@ function Importador({
       const r = await fetch("/api/admin/importar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ correos: texto, segmentId }),
+        body: JSON.stringify({ correos: texto, segmentId: elegido }),
       });
       const d = await r.json();
       if (!r.ok) {
@@ -622,10 +644,29 @@ function Importador({
 
   return (
     <div className="mt-4 rounded-[14px] border border-white/10 bg-white/5 p-4">
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-[13px] font-semibold text-white/70">
-          Importar a {nombreSegmento ? `«${nombreSegmento}»` : "un segmento"}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-semibold text-white/70">Importar a</span>
+          {segmentos.length === 0 ? (
+            <span className="text-[13px] text-white/50">
+              — no hay segmentos. Crea uno en resend.com/audience/segments.
+            </span>
+          ) : (
+            <select
+              value={elegido}
+              onChange={(e) => setDestino(e.target.value)}
+              aria-label="Segmento al que se importan los correos"
+              className="rounded-[8px] border border-white/15 bg-white/5 px-2 py-1 text-[13px] font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brocha-yellow"
+            >
+              <option value="" className="text-black">Elige un segmento…</option>
+              {segmentos.map((sg) => (
+                <option key={sg.id} value={sg.id} className="text-black">
+                  {sg.nombre}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
         <button onClick={() => setAbierto(false)} className="text-[13px] text-white/50 underline">
           Cerrar
         </button>
@@ -642,14 +683,14 @@ function Importador({
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button
           onClick={importar}
-          disabled={ocupado || !texto.trim() || !segmentId}
+          disabled={ocupado || !texto.trim() || !elegido}
           className={`${boton} bg-brocha-yellow text-black`}
         >
           {ocupado ? "Importando…" : "Importar"}
         </button>
         <span className="text-[12px] text-white/50">
-          {!segmentId
-            ? "Elige primero un segmento en la pestaña Escribir."
+          {!elegido
+            ? "Elige arriba el segmento al que van."
             : cuantos > 0
               ? `${cuantos} correos detectados`
               : "Se ignoran nombres y encabezados de columna."}

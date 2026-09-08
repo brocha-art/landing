@@ -1,6 +1,6 @@
-import { chromium } from "playwright-core";
+import { abrirNavegador } from "./navegador.mjs";
 const URL = process.env.QA_URL ?? "http://localhost:3000";
-const b = await chromium.launch({ channel: "chrome" });
+const b = await abrirNavegador();
 const out = {};
 
 // Desktop: composición del hero

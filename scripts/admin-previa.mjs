@@ -1,5 +1,5 @@
-import { chromium } from "playwright-core";
-const b = await chromium.launch({ channel: "chrome" });
+import { abrirNavegador } from "./navegador.mjs";
+const b = await abrirNavegador();
 const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
 const peticiones = [];
 p.on("request", (r) => r.url().includes("/api/admin/previa") && peticiones.push(Date.now()));
